@@ -1,0 +1,77 @@
+services:
+  web:
+    image: ghcr.io/we-promise/sure:stable
+    restart: unless-stopped
+    environment: &rails
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: sure_production
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      SELF_HOSTED: "true"
+      RAILS_ASSUME_SSL: "true"
+      RAILS_FORCE_SSL: "false"
+      APP_DOMAIN: sure.makidk.net
+      ALLOWED_HOSTS: sure.makidk.net
+      ALLOWED_ORIGINS: https://sure.makidk.net
+      DB_HOST: db
+      DB_PORT: "5432"
+      REDIS_URL: redis://redis:6379/1
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    volumes: [app-storage:/rails/storage]
+    networks: [sure, appwrite]
+    labels:
+      traefik.enable: "true"
+      traefik.constraint-label-stack: appwrite
+      traefik.http.routers.sure-http.entrypoints: appwrite_web
+      traefik.http.routers.sure-http.rule: Host(`sure.makidk.net`) && PathPrefix(`/`)
+      traefik.http.routers.sure-http.service: sure-web
+      traefik.http.routers.sure-https.entrypoints: appwrite_websecure
+      traefik.http.routers.sure-https.rule: Host(`sure.makidk.net`) && PathPrefix(`/`)
+      traefik.http.routers.sure-https.service: sure-web
+      traefik.http.routers.sure-https.tls: "true"
+      traefik.http.routers.sure-https.tls.certresolver: letsencrypt
+      traefik.http.services.sure-web.loadbalancer.server.port: "3000"
+  worker:
+    image: ghcr.io/we-promise/sure:stable
+    command: bundle exec sidekiq
+    restart: unless-stopped
+    environment: *rails
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    volumes: [app-storage:/rails/storage]
+    networks: [sure]
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: sure_production
+    volumes: [postgres-data:/var/lib/postgresql]
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [sure]
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [sure]
+networks:
+  sure: {}
+  appwrite:
+    external: true
+volumes:
+  app-storage: {}
+  postgres-data: {}
+  redis-data: {}
