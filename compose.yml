@@ -43,11 +43,8 @@ services:
       traefik.http.routers.sure-https.tls.certresolver: letsencrypt
       traefik.http.services.sure-web.loadbalancer.server.port: "3000"
   legal:
-    image: nginx:1.27-alpine
+    build: ./legal
     restart: unless-stopped
-    volumes:
-      - ./legal/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./legal:/usr/share/nginx/html:ro
     networks: [appwrite]
     labels:
       traefik.enable: "true"
