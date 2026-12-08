@@ -32,6 +32,7 @@ services:
     networks: [sure, appwrite]
     labels:
       traefik.enable: "true"
+      traefik.docker.network: appwrite
       traefik.constraint-label-stack: appwrite
       traefik.http.routers.sure-http.entrypoints: appwrite_web
       traefik.http.routers.sure-http.rule: Host(`sure.makidk.net`) && PathPrefix(`/`)
@@ -48,6 +49,7 @@ services:
     networks: [appwrite]
     labels:
       traefik.enable: "true"
+      traefik.docker.network: appwrite
       traefik.constraint-label-stack: appwrite
       traefik.http.routers.sure-legal-http.entrypoints: appwrite_web
       traefik.http.routers.sure-legal-http.rule: Host(`sure.makidk.net`) && (Path(`/privacy`) || Path(`/terms`))
