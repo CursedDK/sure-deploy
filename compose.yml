@@ -19,6 +19,12 @@ services:
     depends_on:
       db: {condition: service_healthy}
       redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "ruby -rnet/http -ruri -e 'exit(Net::HTTP.get_response(URI(\"http://127.0.0.1:3000/up\")).code == \"200\" ? 0 : 1)'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     volumes: [app-storage:/rails/storage]
     networks: [sure, appwrite]
     labels:
